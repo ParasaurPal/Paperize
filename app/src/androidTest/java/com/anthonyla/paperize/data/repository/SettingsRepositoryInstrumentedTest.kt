@@ -10,6 +10,7 @@ import com.anthonyla.paperize.core.ScreenType
 import com.anthonyla.paperize.core.WallpaperMode
 import com.anthonyla.paperize.domain.model.ScheduleSettings
 import com.anthonyla.paperize.domain.model.WallpaperEffects
+import com.anthonyla.paperize.domain.model.WallpaperCrop
 import com.anthonyla.paperize.withRawStore
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -131,6 +132,19 @@ class SettingsRepositoryInstrumentedTest {
                 ),
                 preferences.getScheduleSettings()
             )
+        }
+    }
+
+    @Test fun wallpaperCropsPersistIndependentlyPerScreen() = runBlocking {
+        withRawStore(context) {
+            val home = WallpaperCrop(zoom = 2f, offsetX = -0.5f, offsetY = 0.25f)
+            val lock = WallpaperCrop(zoom = 3f, offsetX = 0.75f, offsetY = -0.25f)
+            preferences.updateWallpaperCrop("wallpaper", ScreenType.HOME, home)
+            preferences.updateWallpaperCrop("wallpaper", ScreenType.LOCK, lock)
+
+            assertEquals(home, preferences.getWallpaperCrop("wallpaper", ScreenType.HOME))
+            assertEquals(lock, preferences.getWallpaperCrop("wallpaper", ScreenType.LOCK))
+            assertEquals(WallpaperCrop(), preferences.getWallpaperCrop("other-wallpaper", ScreenType.HOME))
         }
     }
 
