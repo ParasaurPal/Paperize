@@ -30,6 +30,9 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
+      - name: Use the installed JDK without resolving Foojay
+        run: sed -i '/id("org.gradle.toolchains.foojay-resolver-convention")/d' settings.gradle.kts
+
       - name: Run unit tests and lint
         run: ./gradlew testDebugUnitTest lintDebug
 
@@ -37,7 +40,7 @@ jobs:
     name: Build Signed APK
     runs-on: ubuntu-latest
     needs: test
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     steps:
       - name: Checkout repository source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -48,6 +51,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+
+      - name: Use the installed JDK without resolving Foojay
+        run: sed -i '/id("org.gradle.toolchains.foojay-resolver-convention")/d' settings.gradle.kts
 
       - name: Decode Base64 Keystore
         env:
