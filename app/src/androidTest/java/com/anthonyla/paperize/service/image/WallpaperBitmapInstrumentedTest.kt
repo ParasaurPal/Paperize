@@ -114,15 +114,15 @@ class WallpaperBitmapInstrumentedTest {
             blurFitBackground = false
         )
 
-        assertNotNull(result)
-        assertEquals(100, result?.width)
-        assertEquals(200, result?.height)
+        val rendered = checkNotNull(result)
+        assertEquals(100, rendered.width)
+        assertEquals(200, rendered.height)
         // The JPEG is a solid magenta image: no canvas-colored top or bottom bands.
-        assertTrue(Color.red(result!!.getPixel(50, 0)) > 200)
-        assertTrue(Color.blue(result.getPixel(50, 0)) > 200)
-        assertTrue(Color.red(result.getPixel(50, 199)) > 200)
-        assertTrue(Color.blue(result.getPixel(50, 199)) > 200)
-        result?.recycle()
+        assertTrue(Color.red(rendered.getPixel(50, 0)) > 200)
+        assertTrue(Color.blue(rendered.getPixel(50, 0)) > 200)
+        assertTrue(Color.red(rendered.getPixel(50, 199)) > 200)
+        assertTrue(Color.blue(rendered.getPixel(50, 199)) > 200)
+        rendered.recycle()
     }
 
     @Test
