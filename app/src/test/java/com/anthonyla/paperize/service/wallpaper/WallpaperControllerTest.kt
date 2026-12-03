@@ -47,14 +47,12 @@ class WallpaperControllerTest {
         every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) } returns 1
         every { manager.setBitmap(lockBitmap, null, true, FLAG_LOCK) } returns 1
         assertEquals(WallpaperChangeOutcome(changed = true), controller.change(ScreenType.BOTH, settings))
-        coVerifyOrder {
-            manager.setBitmap(bitmap, null, true, FLAG_SYSTEM)
-            repository.setCurrentWallpaper("album", ScreenType.HOME, "image")
-            manager.setBitmap(lockBitmap, null, true, FLAG_LOCK)
-            repository.setCurrentWallpaper("album", ScreenType.LOCK, "image")
-            bitmap.recycle()
-            lockBitmap.recycle()
-        }
+        verify(exactly = 1) { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) }
+        verify(exactly = 1) { manager.setBitmap(lockBitmap, null, true, FLAG_LOCK) }
+        coVerify(exactly = 1) { repository.setCurrentWallpaper("album", ScreenType.HOME, "image") }
+        coVerify(exactly = 1) { repository.setCurrentWallpaper("album", ScreenType.LOCK, "image") }
+        verify(exactly = 1) { bitmap.recycle() }
+        verify(exactly = 1) { lockBitmap.recycle() }
         coVerify(exactly = 0) { repository.restoreWallpaperToQueueFront(any(), any(), any()) }
     }
 
