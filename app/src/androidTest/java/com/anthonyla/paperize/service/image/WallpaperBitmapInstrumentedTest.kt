@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.anthonyla.paperize.core.ScalingType
 import com.anthonyla.paperize.domain.model.WallpaperEffects
+import com.anthonyla.paperize.domain.model.WallpaperCrop
 import com.anthonyla.paperize.service.livewallpaper.renderer.ContentUriImageLoader
 import java.io.File
 import kotlin.math.abs
@@ -147,6 +148,21 @@ class WallpaperBitmapInstrumentedTest {
         assertEquals(100, result?.width)
         assertEquals(200, result?.height)
         result?.recycle()
+    }
+
+    @Test
+    fun cropOffsetsSelectTheExpectedSourceEdgesAndZoomAroundTheCenter() {
+        val left = wallpaperCropRect(400, 200, 100, 200, WallpaperCrop(offsetX = -1f))
+        val right = wallpaperCropRect(400, 200, 100, 200, WallpaperCrop(offsetX = 1f))
+        val zoomed = wallpaperCropRect(400, 200, 100, 200, WallpaperCrop(zoom = 2f))
+        val top = wallpaperCropRect(100, 400, 100, 200, WallpaperCrop(offsetY = -1f))
+        val bottom = wallpaperCropRect(100, 400, 100, 200, WallpaperCrop(offsetY = 1f))
+
+        assertEquals(android.graphics.Rect(0, 0, 100, 200), left)
+        assertEquals(android.graphics.Rect(300, 0, 400, 200), right)
+        assertEquals(android.graphics.Rect(175, 50, 225, 150), zoomed)
+        assertEquals(android.graphics.Rect(0, 0, 100, 200), top)
+        assertEquals(android.graphics.Rect(0, 200, 100, 400), bottom)
     }
 
     @Test
