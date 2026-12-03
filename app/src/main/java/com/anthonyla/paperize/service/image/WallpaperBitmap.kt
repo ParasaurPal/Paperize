@@ -53,18 +53,19 @@ fun retrieveBitmap(
     blurFitBackground: Boolean,
     cropTransform: WallpaperCrop = WallpaperCrop()
 ): Bitmap? {
-    val bitmap = decodeBitmap(context.contentResolver, wallpaperUri, width, height, scaling) { decodedWidth, decodedHeight ->
-        // Cropped while decoding, so the overflow is never allocated
-        if (scaling == ScalingType.FILL && !preserveSourceOverflow &&
-            (decodedWidth > width || decodedHeight > height || !cropTransform.isDefault)
-        ) {
-            crop = wallpaperCropRect(decodedWidth, decodedHeight, width, height, cropTransform)
-        }
+    val bitmap = decodeBitmap(context.contentResolver, wallpaperUri, width, height, scaling) { _, _ ->
         isMutableRequired = true
+    } ?: return null
+
+    // Always produce an exact viewport-sized FILL bitmap. ImageDecoder's crop rectangle
+    // can be interpreted before target-size scaling on some devices, leaving letterbox
+    // strips after WallpaperManager applies the bitmap.
+    if (scaling == ScalingType.FILL) {
+        return if (preserveSourceOverflow) bitmap else cropBitmapToViewport(bitmap, width, height, cropTransform)
     }
 
     // Exact canvas, or the launcher rescales FIT and NONE
-    if (bitmap == null || scaling == ScalingType.FILL || scaling == ScalingType.STRETCH) return bitmap
+    if (scaling == ScalingType.STRETCH) return bitmap
     return centerOnCanvas(bitmap, width, height, blurredBackdrop = scaling == ScalingType.FIT && blurFitBackground)
 }
 
@@ -76,13 +77,48 @@ internal fun wallpaperCropRect(
     crop: WallpaperCrop
 ): Rect {
     val valid = crop.validate()
-    val cropWidth = (viewportWidth / valid.zoom).roundToInt().coerceIn(1, decodedWidth)
-    val cropHeight = (viewportHeight / valid.zoom).roundToInt().coerceIn(1, decodedHeight)
+    val targetAspect = viewportWidth.toFloat() / viewportHeight
+    val sourceAspect = decodedWidth.toFloat() / decodedHeight
+    val baseWidth: Float
+    val baseHeight: Float
+    if (sourceAspect > targetAspect) {
+        baseHeight = decodedHeight.toFloat()
+        baseWidth = baseHeight * targetAspect
+    } else {
+        baseWidth = decodedWidth.toFloat()
+        baseHeight = baseWidth / targetAspect
+    }
+    val cropWidth = (baseWidth / valid.zoom).roundToInt().coerceIn(1, decodedWidth)
+    val cropHeight = (baseHeight / valid.zoom).roundToInt().coerceIn(1, decodedHeight)
     val maxX = decodedWidth - cropWidth
     val maxY = decodedHeight - cropHeight
     val left = ((maxX * (valid.offsetX + 1f)) / 2f).roundToInt().coerceIn(0, maxX)
     val top = ((maxY * (valid.offsetY + 1f)) / 2f).roundToInt().coerceIn(0, maxY)
     return Rect(left, top, left + cropWidth, top + cropHeight)
+}
+
+/** Crops and scales the selected image region to the exact wallpaper viewport. */
+internal fun cropBitmapToViewport(
+    source: Bitmap,
+    viewportWidth: Int,
+    viewportHeight: Int,
+    crop: WallpaperCrop
+): Bitmap {
+    val sourceRect = wallpaperCropRect(source.width, source.height, viewportWidth, viewportHeight, crop)
+    if (source.width == viewportWidth && source.height == viewportHeight &&
+        sourceRect.left == 0 && sourceRect.top == 0 &&
+        sourceRect.right == source.width && sourceRect.bottom == source.height
+    ) return source
+
+    val result = createBitmap(viewportWidth, viewportHeight)
+    Canvas(result).drawBitmap(
+        source,
+        sourceRect,
+        Rect(0, 0, viewportWidth, viewportHeight),
+        Paint(Paint.FILTER_BITMAP_FLAG)
+    )
+    source.recycle()
+    return result
 }
 
 /** EXIF orientation already applied by ImageDecoder. */
