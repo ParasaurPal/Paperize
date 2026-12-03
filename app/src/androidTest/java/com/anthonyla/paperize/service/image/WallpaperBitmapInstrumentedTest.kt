@@ -102,6 +102,52 @@ class WallpaperBitmapInstrumentedTest {
     }
 
     @Test
+    fun fillAlwaysCoversTheWholeViewportWithoutBlackLetterboxBars() {
+        val image = createJpeg(width = 400, height = 200)
+        val result = retrieveBitmap(
+            context = context,
+            wallpaperUri = Uri.fromFile(image),
+            width = 100,
+            height = 200,
+            scaling = ScalingType.FILL,
+            preserveSourceOverflow = false,
+            blurFitBackground = false
+        )
+
+        assertNotNull(result)
+        assertEquals(100, result?.width)
+        assertEquals(200, result?.height)
+        // The JPEG is a solid magenta image: no canvas-colored top or bottom bands.
+        assertEquals(Color.MAGENTA, result?.getPixel(50, 0))
+        assertEquals(Color.MAGENTA, result?.getPixel(50, 199))
+        result?.recycle()
+    }
+
+    @Test
+    fun fillCropProfilesKeepTheViewportAspectRatio() {
+        val image = createJpeg(width = 400, height = 200)
+        val result = retrieveBitmap(
+            context = context,
+            wallpaperUri = Uri.fromFile(image),
+            width = 100,
+            height = 200,
+            scaling = ScalingType.FILL,
+            preserveSourceOverflow = false,
+            blurFitBackground = false,
+            cropTransform = com.anthonyla.paperize.domain.model.WallpaperCrop(
+                zoom = 1.5f,
+                offsetX = 0.4f,
+                offsetY = -0.3f
+            )
+        )
+
+        assertNotNull(result)
+        assertEquals(100, result?.width)
+        assertEquals(200, result?.height)
+        result?.recycle()
+    }
+
+    @Test
     fun staticFillRetainsWideSourceOverflow() {
         val image = createJpeg(width = 400, height = 200)
 
