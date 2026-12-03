@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -77,6 +78,16 @@ fun WallpaperCropEditorDialog(
     val intrinsic = painter.intrinsicSize
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val currentDraft by rememberUpdatedState(draft)
+    val zoomSliderState = remember {
+        SliderState(
+            draft.zoom,
+            0,
+            WallpaperCrop.MIN_ZOOM..WallpaperCrop.MAX_ZOOM
+        )
+    }
+    LaunchedEffect(draft.zoom) {
+        zoomSliderState.value = draft.zoom
+    }
     val baseScale = remember(intrinsic, viewport) {
         if (intrinsic.width > 0f && intrinsic.height > 0f && viewport.width > 0 && viewport.height > 0)
             max(viewport.width / intrinsic.width, viewport.height / intrinsic.height)
@@ -157,9 +168,11 @@ fun WallpaperCropEditorDialog(
                     Text("${(draft.zoom * 100).toInt()}%")
                 }
                 Slider(
-                    value = draft.zoom,
-                    onValueChange = { draft = draft.copy(zoom = it) },
-                    valueRange = WallpaperCrop.MIN_ZOOM..WallpaperCrop.MAX_ZOOM
+                    state = zoomSliderState,
+                    onValueChange = {
+                        zoomSliderState.value = it
+                        draft = draft.copy(zoom = it)
+                    }
                 )
                 TextButton(onClick = { draft = WallpaperCrop() }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.reset_to_default))
