@@ -6,7 +6,7 @@ import android.net.Uri
 import com.anthonyla.paperize.core.ScalingType
 import com.anthonyla.paperize.domain.model.WallpaperCrop
 import com.anthonyla.paperize.service.image.decodeBitmap
-import com.anthonyla.paperize.service.image.wallpaperCropRect
+import com.anthonyla.paperize.service.image.cropBitmapToViewport
 
 sealed interface ImageLoader {
     fun load(targetWidth: Int, targetHeight: Int): Bitmap?
@@ -22,10 +22,12 @@ class ContentUriImageLoader(
     private val scalingType: ScalingType,
     private val crop: WallpaperCrop = WallpaperCrop()
 ) : ImageLoader {
-    override fun load(targetWidth: Int, targetHeight: Int): Bitmap? =
-        decodeBitmap(contentResolver, uri, targetWidth, targetHeight, scalingType) { decodedWidth, decodedHeight ->
-            if (scalingType == ScalingType.FILL && !crop.isDefault) {
-                this.crop = wallpaperCropRect(decodedWidth, decodedHeight, targetWidth, targetHeight, crop)
-            }
+    override fun load(targetWidth: Int, targetHeight: Int): Bitmap? {
+        val bitmap = decodeBitmap(contentResolver, uri, targetWidth, targetHeight, scalingType) ?: return null
+        return if (scalingType == ScalingType.FILL) {
+            cropBitmapToViewport(bitmap, targetWidth, targetHeight, crop)
+        } else {
+            bitmap
         }
+    }
 }
