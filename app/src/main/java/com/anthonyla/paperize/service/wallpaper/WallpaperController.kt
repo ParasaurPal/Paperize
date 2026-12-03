@@ -54,10 +54,6 @@ class WallpaperController @Inject constructor(
     private suspend fun changeSynchronized(albumId: String, settings: ScheduleSettings): WallpaperChangeOutcome {
         val prepared = prepareOrNull(albumId, ScreenType.HOME, settings)
             ?: return WallpaperChangeOutcome(emptyAlbums = setOf(albumId))
-        if (settings.sameStaticPresentation()) {
-            applyPrepared(prepared, ScreenType.BOTH)
-            return WallpaperChangeOutcome(changed = true)
-        }
         applyPrepared(prepared, ScreenType.HOME)
         val lockOutcome = attempt(ScreenType.LOCK) {
             val lockBitmap = renderOrThrow(prepared.wallpaper, ScreenType.LOCK, settings)
@@ -101,9 +97,7 @@ class WallpaperController @Inject constructor(
         settings: ScheduleSettings,
         startSequenceHere: Boolean
     ): WallpaperChangeOutcome {
-        val targets = if (screen == ScreenType.BOTH && !settings.sameStaticPresentation()) {
-            listOf(ScreenType.HOME, ScreenType.LOCK)
-        } else listOf(screen)
+        val targets = if (screen == ScreenType.BOTH) listOf(ScreenType.HOME, ScreenType.LOCK) else listOf(screen)
         return attemptEach(targets) { target ->
             val renderScreen = if (target == ScreenType.BOTH) ScreenType.HOME else target
             val bitmap = renderOrThrow(wallpaper, renderScreen, settings)
@@ -159,9 +153,6 @@ class WallpaperController @Inject constructor(
         emptyAlbums = first.emptyAlbums + second.emptyAlbums,
         failed = first.failed || second.failed
     )
-
-    private fun ScheduleSettings.sameStaticPresentation() =
-        homeEffects == lockEffects && !homeScrollingEnabled
 
     private fun ScreenType.staticScreens() = if (this == ScreenType.BOTH) listOf(ScreenType.HOME, ScreenType.LOCK) else listOf(this)
 

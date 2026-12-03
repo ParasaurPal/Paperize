@@ -278,6 +278,13 @@ fun WallpaperScreen(
         }
 
         SettingsGroup(title = stringResource(R.string.visual_effects)) {
+            if (wallpaperMode == WallpaperMode.LIVE) {
+                Text(
+                    text = stringResource(R.string.live_effects_shared_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             imageEffects.forEach { effect ->
                 SettingSwitchWithSlider(
                     title = effect.title,

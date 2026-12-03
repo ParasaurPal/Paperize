@@ -188,6 +188,13 @@
   <string name="reliability">Reliability</string>
   <string name="change_wallpaper_now">Change wallpaper now</string>
   <string name="set_wallpaper">Set wallpaper</string>
+  <string name="adjust_crop">Adjust crop</string>
+  <string name="save_crop">Save crop</string>
+  <string name="crop_gesture_hint">Pinch to zoom and drag to choose what appears on screen</string>
+  <string name="zoom">Zoom</string>
+  <string name="home_lock_crop_note">Home and Lock crops are saved separately.</string>
+  <string name="live_crop_shared_note">Live Wallpaper uses one shared crop because Android does not reliably identify Home and Lock rendering separately.</string>
+  <string name="live_effects_shared_note">Live Wallpaper uses one shared filter profile. Android does not reliably identify Home and Lock rendering separately.</string>
   <string name="home_and_lock_screens">Home and lock screens</string>
   <string name="individual_wallpaper_static_only">Switch to static mode to set an individual wallpaper.</string>
   <string name="change_next_wallpaper_shortcut">Change to the next configured wallpaper</string>

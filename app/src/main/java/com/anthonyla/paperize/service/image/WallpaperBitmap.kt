@@ -26,8 +26,10 @@ import android.util.Log
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import com.anthonyla.paperize.core.ScalingType
+import com.anthonyla.paperize.domain.model.WallpaperCrop
 import com.anthonyla.paperize.domain.model.WallpaperEffects
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 private const val TAG = "WallpaperBitmap"
 const val MAX_BLUR_RADIUS = 25.0f
@@ -48,16 +50,15 @@ fun retrieveBitmap(
     height: Int,
     scaling: ScalingType,
     preserveSourceOverflow: Boolean,
-    blurFitBackground: Boolean
+    blurFitBackground: Boolean,
+    cropTransform: WallpaperCrop = WallpaperCrop()
 ): Bitmap? {
     val bitmap = decodeBitmap(context.contentResolver, wallpaperUri, width, height, scaling) { decodedWidth, decodedHeight ->
         // Cropped while decoding, so the overflow is never allocated
         if (scaling == ScalingType.FILL && !preserveSourceOverflow &&
-            (decodedWidth > width || decodedHeight > height)
+            (decodedWidth > width || decodedHeight > height || !cropTransform.isDefault)
         ) {
-            val cropX = (decodedWidth - width) / 2
-            val cropY = (decodedHeight - height) / 2
-            crop = Rect(cropX, cropY, cropX + width, cropY + height)
+            crop = wallpaperCropRect(decodedWidth, decodedHeight, width, height, cropTransform)
         }
         isMutableRequired = true
     }
@@ -65,6 +66,23 @@ fun retrieveBitmap(
     // Exact canvas, or the launcher rescales FIT and NONE
     if (bitmap == null || scaling == ScalingType.FILL || scaling == ScalingType.STRETCH) return bitmap
     return centerOnCanvas(bitmap, width, height, blurredBackdrop = scaling == ScalingType.FIT && blurFitBackground)
+}
+
+internal fun wallpaperCropRect(
+    decodedWidth: Int,
+    decodedHeight: Int,
+    viewportWidth: Int,
+    viewportHeight: Int,
+    crop: WallpaperCrop
+): Rect {
+    val valid = crop.validate()
+    val cropWidth = (viewportWidth / valid.zoom).roundToInt().coerceIn(1, decodedWidth)
+    val cropHeight = (viewportHeight / valid.zoom).roundToInt().coerceIn(1, decodedHeight)
+    val maxX = decodedWidth - cropWidth
+    val maxY = decodedHeight - cropHeight
+    val left = ((maxX * (valid.offsetX + 1f)) / 2f).roundToInt().coerceIn(0, maxX)
+    val top = ((maxY * (valid.offsetY + 1f)) / 2f).roundToInt().coerceIn(0, maxY)
+    return Rect(left, top, left + cropWidth, top + cropHeight)
 }
 
 /** EXIF orientation already applied by ImageDecoder. */

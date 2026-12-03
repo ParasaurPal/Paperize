@@ -10,10 +10,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.anthonyla.paperize.core.ScalingType
+import com.anthonyla.paperize.core.ScreenType
 import com.anthonyla.paperize.core.WallpaperMode
 import com.anthonyla.paperize.data.PREFERENCES_NAME
 import com.anthonyla.paperize.domain.model.AppSettings
 import com.anthonyla.paperize.domain.model.ScheduleSettings
+import com.anthonyla.paperize.domain.model.WallpaperCrop
 import com.anthonyla.paperize.domain.model.WallpaperEffects
 import com.anthonyla.paperize.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -125,6 +127,31 @@ class SettingsRepositoryImpl @Inject constructor(
             prefs[ADAPTIVE_BRIGHTNESS] = settings.adaptiveBrightness
         }
         return scheduleSettings(updated)
+    }
+
+    override fun getWallpaperCropFlow(wallpaperId: String, screenType: ScreenType): Flow<WallpaperCrop> =
+        dataStore.data.map { prefs -> prefs[cropKey(wallpaperId, screenType)].toWallpaperCrop() }
+
+    override suspend fun getWallpaperCrop(wallpaperId: String, screenType: ScreenType): WallpaperCrop =
+        getWallpaperCropFlow(wallpaperId, screenType).first()
+
+    override suspend fun updateWallpaperCrop(wallpaperId: String, screenType: ScreenType, crop: WallpaperCrop) {
+        val valid = crop.validate()
+        dataStore.edit { prefs ->
+            prefs[cropKey(wallpaperId, screenType)] = "${valid.zoom},${valid.offsetX},${valid.offsetY}"
+        }
+    }
+
+    private fun cropKey(wallpaperId: String, screenType: ScreenType) =
+        stringPreferencesKey("wallpaper_crop_${screenType.name.lowercase()}_${wallpaperId}")
+
+    private fun String?.toWallpaperCrop(): WallpaperCrop {
+        val values = this?.split(',') ?: return WallpaperCrop()
+        return WallpaperCrop(
+            zoom = values.getOrNull(0)?.toFloatOrNull() ?: 1f,
+            offsetX = values.getOrNull(1)?.toFloatOrNull() ?: 0f,
+            offsetY = values.getOrNull(2)?.toFloatOrNull() ?: 0f
+        ).validate()
     }
 
     override suspend fun clearAllSettings() {

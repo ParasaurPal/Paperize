@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,6 +88,7 @@ class PaperizeLiveWallpaperService : GLWallpaperService() {
         private var liveIntervalJob: Job? = null
         private var screenOffChangeJob: Job? = null
         private val engineVisible = MutableStateFlow(false)
+        private val currentWallpaperId = MutableStateFlow<String?>(null)
 
         private val gestureDetector = GestureDetector(
             this@PaperizeLiveWallpaperService,
@@ -119,6 +121,27 @@ class PaperizeLiveWallpaperService : GLWallpaperService() {
             observeSettings()
 
             engineScope.launch {
+                currentWallpaperId.collectLatest { id ->
+                    if (id != null) {
+                        settingsRepository.getWallpaperCropFlow(id, ScreenType.LIVE).collect { crop ->
+                            val wallpaper = currentWallpaper ?: return@collect
+                            if (latestWallpaperMode == WallpaperMode.LIVE) {
+                                renderer.queueWallpaper(
+                                    ContentUriImageLoader(
+                                        contentResolver,
+                                        wallpaper.uri.toUri(),
+                                        latestSettings.liveScalingType,
+                                        crop
+                                    ),
+                                    skipCrossfade = true
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            engineScope.launch {
                 liveWallpaperReload.requests.collect {
                     renderController.reloadCurrentArtwork()
                     restartLiveIntervalTimer()
@@ -146,7 +169,9 @@ class PaperizeLiveWallpaperService : GLWallpaperService() {
                         val uri = candidate.uri.toUri()
                         if (isReadable(uri)) {
                             currentWallpaper = candidate
-                            ContentUriImageLoader(contentResolver, uri, settings.liveScalingType)
+                            currentWallpaperId.value = candidate.id
+                            val crop = settingsRepository.getWallpaperCrop(candidate.id, ScreenType.LIVE)
+                            ContentUriImageLoader(contentResolver, uri, settings.liveScalingType, crop)
                         } else {
                             null
                         }
@@ -194,6 +219,7 @@ class PaperizeLiveWallpaperService : GLWallpaperService() {
                     val albumChanged = albumId != currentAlbumId
                     if (albumChanged) {
                         currentWallpaper = null
+                        currentWallpaperId.value = null
                     }
 
                     renderer.updateEffects(effects)
@@ -212,7 +238,8 @@ class PaperizeLiveWallpaperService : GLWallpaperService() {
                                 ContentUriImageLoader(
                                     contentResolver,
                                     wallpaper.uri.toUri(),
-                                    scalingType
+                                    scalingType,
+                                    settingsRepository.getWallpaperCrop(wallpaper.id, ScreenType.LIVE)
                                 )
                             )
                         }

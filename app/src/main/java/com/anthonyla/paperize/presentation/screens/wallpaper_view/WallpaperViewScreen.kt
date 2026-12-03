@@ -63,6 +63,7 @@ fun WallpaperViewScreen(
     val wallpaperMode by viewModel.wallpaperMode.collectAsStateWithLifecycle()
     val shuffleEnabled by viewModel.shuffleEnabled.collectAsStateWithLifecycle()
     var showApplyDialog by rememberSaveable { mutableStateOf(false) }
+    var showCropEditor by rememberSaveable { mutableStateOf(false) }
     var continueFromHere by rememberSaveable { mutableStateOf(false) }
 
     // scrim is black in both themes; keyed on the colours because a theme change resets the icons
@@ -119,21 +120,23 @@ fun WallpaperViewScreen(
                 contentColor = Color.White,
                 actions = {
                     when (wallpaperMode) {
-                        WallpaperMode.STATIC -> Button(
-                            onClick = { showApplyDialog = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.large)
+                        WallpaperMode.STATIC -> Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.large),
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.small)
                         ) {
-                            Text(stringResource(R.string.set_wallpaper))
+                            TextButton(onClick = { showCropEditor = true }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.adjust_crop))
+                            }
+                            Button(onClick = { showApplyDialog = true }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.set_wallpaper))
+                            }
                         }
-                        WallpaperMode.LIVE -> Text(
-                            text = stringResource(R.string.individual_wallpaper_static_only),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = AppSpacing.large)
-                        )
+                        WallpaperMode.LIVE -> TextButton(
+                            onClick = { showCropEditor = true },
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpacing.large)
+                        ) {
+                            Text(stringResource(R.string.adjust_crop))
+                        }
                         null -> {}
                     }
                 }
@@ -159,6 +162,17 @@ fun WallpaperViewScreen(
                 )
             }
         }
+    }
+
+    if (showCropEditor) {
+        WallpaperCropEditorDialog(
+            wallpaperUri = viewModel.wallpaperUri,
+            wallpaperName = viewModel.wallpaperName,
+            wallpaperMode = wallpaperMode ?: WallpaperMode.STATIC,
+            cropFlow = viewModel::cropFlow,
+            onSave = viewModel::saveCrop,
+            onDismiss = { showCropEditor = false }
+        )
     }
 
     if (showApplyDialog) {

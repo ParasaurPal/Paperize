@@ -1,8 +1,10 @@
 package com.anthonyla.paperize.domain.repository
 
+import com.anthonyla.paperize.core.ScreenType
 import com.anthonyla.paperize.core.WallpaperMode
 import com.anthonyla.paperize.domain.model.AppSettings
 import com.anthonyla.paperize.domain.model.ScheduleSettings
+import com.anthonyla.paperize.domain.model.WallpaperCrop
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -20,6 +22,10 @@ interface SettingsRepository {
     fun getScheduleSettingsFlow(): Flow<ScheduleSettings>
 
     suspend fun updateScheduleSettings(transform: (ScheduleSettings) -> ScheduleSettings): ScheduleSettings
+
+    fun getWallpaperCropFlow(wallpaperId: String, screenType: ScreenType): Flow<WallpaperCrop>
+    suspend fun getWallpaperCrop(wallpaperId: String, screenType: ScreenType): WallpaperCrop
+    suspend fun updateWallpaperCrop(wallpaperId: String, screenType: ScreenType, crop: WallpaperCrop)
 
     suspend fun clearAllSettings()
 
