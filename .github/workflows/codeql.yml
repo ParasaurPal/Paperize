@@ -53,6 +53,9 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
+      - name: Use the installed JDK without resolving Foojay
+        run: sed -i '/id("org.gradle.toolchains.foojay-resolver-convention")/d' settings.gradle.kts
+
       - name: Build application for analysis
         run: ./gradlew assembleDebug
 
