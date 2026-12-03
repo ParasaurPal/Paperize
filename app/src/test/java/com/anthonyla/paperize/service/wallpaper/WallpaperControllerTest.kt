@@ -43,13 +43,17 @@ class WallpaperControllerTest {
     @Test fun `matching screens use one write and commit both only after acceptance`() = runTest {
         coEvery { repository.getAndDequeueWallpaper("album", ScreenType.HOME, any()) } returns image
         coEvery { renderer.render(image, ScreenType.HOME, settings) } returns bitmap
-        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM or FLAG_LOCK) } returns 1
+        coEvery { renderer.render(image, ScreenType.LOCK, settings) } returns lockBitmap
+        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) } returns 1
+        every { manager.setBitmap(lockBitmap, null, true, FLAG_LOCK) } returns 1
         assertEquals(WallpaperChangeOutcome(changed = true), controller.change(ScreenType.BOTH, settings))
         coVerifyOrder {
-            manager.setBitmap(bitmap, null, true, FLAG_SYSTEM or FLAG_LOCK)
+            manager.setBitmap(bitmap, null, true, FLAG_SYSTEM)
             repository.setCurrentWallpaper("album", ScreenType.HOME, "image")
+            manager.setBitmap(lockBitmap, null, true, FLAG_LOCK)
             repository.setCurrentWallpaper("album", ScreenType.LOCK, "image")
             bitmap.recycle()
+            lockBitmap.recycle()
         }
         coVerify(exactly = 0) { repository.restoreWallpaperToQueueFront(any(), any(), any()) }
     }
@@ -146,21 +150,26 @@ class WallpaperControllerTest {
 
     @Test fun `specific selection commits both screens without advancing a queue`() = runTest {
         coEvery { renderer.render(image, ScreenType.HOME, settings) } returns bitmap
-        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM or FLAG_LOCK) } returns 1
+        coEvery { renderer.render(image, ScreenType.LOCK, settings) } returns lockBitmap
+        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) } returns 1
+        every { manager.setBitmap(lockBitmap, null, true, FLAG_LOCK) } returns 1
         controller.applySpecific(image, ScreenType.BOTH, settings, startSequenceHere = false)
         coVerify(exactly = 0) { repository.getAndDequeueWallpaper(any(), any(), any()) }
         coVerify { repository.setCurrentWallpaper("album", ScreenType.HOME, "image") }
         coVerify { repository.setCurrentWallpaper("album", ScreenType.LOCK, "image") }
         coVerify(exactly = 0) { repository.startSequenceAfter(any(), any(), any()) }
-        verify { bitmap.recycle() }
+        verify { bitmap.recycle(); lockBitmap.recycle() }
     }
 
     @Test fun `specific selection can continue the sequence on both screens`() = runTest {
         coEvery { renderer.render(image, ScreenType.HOME, settings) } returns bitmap
-        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM or FLAG_LOCK) } returns 1
+        coEvery { renderer.render(image, ScreenType.LOCK, settings) } returns lockBitmap
+        every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) } returns 1
+        every { manager.setBitmap(lockBitmap, null, true, FLAG_LOCK) } returns 1
         controller.applySpecific(image, ScreenType.BOTH, settings, startSequenceHere = true)
         coVerify { repository.startSequenceAfter("album", ScreenType.HOME, "image") }
         coVerify { repository.startSequenceAfter("album", ScreenType.LOCK, "image") }
+        verify { bitmap.recycle(); lockBitmap.recycle() }
     }
 
     @Test fun `reapplying a readable current image does not consume the next item`() = runTest {
