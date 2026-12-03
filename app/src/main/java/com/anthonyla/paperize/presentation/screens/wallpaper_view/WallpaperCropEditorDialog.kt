@@ -34,7 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.aspectRatio
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -45,6 +47,7 @@ import com.anthonyla.paperize.R
 import com.anthonyla.paperize.core.ScreenType
 import com.anthonyla.paperize.core.WallpaperMode
 import com.anthonyla.paperize.domain.model.WallpaperCrop
+import com.anthonyla.paperize.service.image.getDeviceScreenSize
 import kotlinx.coroutines.flow.Flow
 import kotlin.math.max
 
@@ -66,6 +69,11 @@ fun WallpaperCropEditorDialog(
     var draft by remember(selected) { mutableStateOf(saved) }
     LaunchedEffect(saved, selected) { draft = saved }
 
+    val context = LocalContext.current
+    // Use the same physical display dimensions as the wallpaper renderer, not an
+    // arbitrary phone-shaped mockup. This keeps the crop preview's aspect ratio exact.
+    val deviceScreenSize = remember(context) { getDeviceScreenSize(context) }
+    val viewportAspectRatio = deviceScreenSize.width.toFloat() / deviceScreenSize.height.toFloat()
     val painter = rememberAsyncImagePainter(model = wallpaperUri.toUri())
     val intrinsic = painter.intrinsicSize
     var viewport by remember { mutableStateOf(IntSize.Zero) }
@@ -106,7 +114,8 @@ fun WallpaperCropEditorDialog(
                     )
                 }
                 Box(
-                    modifier = Modifier.width(168.dp).height(336.dp)
+                    modifier = Modifier.height(336.dp)
+                        .aspectRatio(viewportAspectRatio)
                         .align(Alignment.CenterHorizontally)
                         .clip(RoundedCornerShape(18.dp))
                         .onSizeChanged { viewport = it }
