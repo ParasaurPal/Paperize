@@ -40,7 +40,7 @@ class WallpaperControllerTest {
     private val image = testWallpaper("image", "album")
     private val next = testWallpaper("next", "album")
 
-    @Test fun `matching screens use one write and commit both only after acceptance`() = runTest {
+    @Test fun `matching screens render independently and commit only after acceptance`() = runTest {
         coEvery { repository.getAndDequeueWallpaper("album", ScreenType.HOME, any()) } returns image
         coEvery { renderer.render(image, ScreenType.HOME, settings) } returns bitmap
         coEvery { renderer.render(image, ScreenType.LOCK, settings) } returns lockBitmap
@@ -148,7 +148,7 @@ class WallpaperControllerTest {
         coVerify(exactly = 0) { repository.removeWallpaperFromQueue(any(), any(), any(), false) }
     }
 
-    @Test fun `specific selection commits both screens without advancing a queue`() = runTest {
+    @Test fun `specific selection renders both screens without advancing either queue`() = runTest {
         coEvery { renderer.render(image, ScreenType.HOME, settings) } returns bitmap
         coEvery { renderer.render(image, ScreenType.LOCK, settings) } returns lockBitmap
         every { manager.setBitmap(bitmap, null, true, FLAG_SYSTEM) } returns 1
