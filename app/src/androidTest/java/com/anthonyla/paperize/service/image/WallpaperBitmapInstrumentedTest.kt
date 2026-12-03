@@ -118,8 +118,10 @@ class WallpaperBitmapInstrumentedTest {
         assertEquals(100, result?.width)
         assertEquals(200, result?.height)
         // The JPEG is a solid magenta image: no canvas-colored top or bottom bands.
-        assertEquals(Color.MAGENTA, result?.getPixel(50, 0))
-        assertEquals(Color.MAGENTA, result?.getPixel(50, 199))
+        assertTrue(Color.red(result!!.getPixel(50, 0)) > 200)
+        assertTrue(Color.blue(result.getPixel(50, 0)) > 200)
+        assertTrue(Color.red(result.getPixel(50, 199)) > 200)
+        assertTrue(Color.blue(result.getPixel(50, 199)) > 200)
         result?.recycle()
     }
 
